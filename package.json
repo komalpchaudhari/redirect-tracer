@@ -1,0 +1,14 @@
+{
+  "name": "redirect-tracer",
+  "version": "1.0.0",
+  "description": "Web application to identify backend redirection URLs, HTTP redirect chains, DNS CNAME chains, and OCI registry storage redirects.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

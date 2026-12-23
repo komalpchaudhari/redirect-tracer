@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>RedirectLens — Backend Redirection URL Tracer</title>
+  <meta name="description" content="Identify backend redirection URLs, HTTP redirect chains, DNS CNAME aliases, and OCI container registry storage targets.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M8 16h12m0 0-4.5-4.5M20 16l-4.5 4.5M24 10v12' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h11"></path>
+            <path d="m12 7 5 5-5 5"></path>
+            <path d="M19 6v12"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">RedirectLens</span>
+          <span class="brand-pill">HTTP · DNS · OCI</span>
+        </div>
+      </div>
+
+      <button type="button" id="themeToggle" class="icon-btn" aria-label="Toggle color theme" title="Toggle theme">
+        <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+    </header>
+
+    <section class="hero">
+      <div class="hero-eyebrow">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Server-side inspection · bypasses browser CORS</span>
+      </div>
+      <h1 class="hero-heading">See where any URL <span class="gradient-text">actually redirects</span></h1>
+      <p class="hero-desc">
+        Reveal every HTTP hop, response header, DNS CNAME alias, and container registry storage target behind any link or domain.
+      </p>
+    </section>
+
+    <main>
+      <!-- Mode Tabs -->
+      <div class="tabs-wrap">
+        <div class="tabs-bar" role="tablist" aria-label="Trace modes">
+          <button type="button" role="tab" id="tab-single" class="tab-btn active" aria-selected="true" aria-controls="panel-single" data-mode="single">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            Single Trace
+          </button>
+          <button type="button" role="tab" id="tab-batch" class="tab-btn" aria-selected="false" aria-controls="panel-batch" data-mode="batch">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+            Batch Check
+          </button>
+          <button type="button" role="tab" id="tab-oci" class="tab-btn" aria-selected="false" aria-controls="panel-oci" data-mode="oci">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+            OCI Registry Probe
+          </button>
+        </div>
+      </div>
+
+      <!-- Single URL Panel -->
+      <section id="panel-single" role="tabpanel" aria-labelledby="tab-single" class="card input-card glass">
+        <form id="singleForm" novalidate>
+          <label for="urlInput" class="sr-only">Target URL or domain</label>
+          <div class="input-row">
+            <div class="url-field-wrap">
+              <svg class="url-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+                <path d="M2 12h20"></path>
+              </svg>
+              <input
+                type="text"
+                id="urlInput"
+                name="url"
+                placeholder="registry.k8s.io or https://example.com"
+                autocomplete="url"
+                spellcheck="false"
+                required
+              >
+              <kbd class="kbd-hint" aria-hidden="true">↵</kbd>
+            </div>
+            <button type="submit" id="traceBtn" class="btn btn-primary">
+              <span class="btn-label">Trace Redirects</span>
+              <span class="spinner" hidden></span>
+            </button>
+          </div>
+
+          <div class="presets-row">
+            <span class="presets-label">Examples</span>
+            <button type="button" class="chip" data-preset="registry.k8s.io">registry.k8s.io</button>
+            <button type="button" class="chip" data-preset="k8s.io">k8s.io</button>
+            <button type="button" class="chip" data-preset="http://github.com">http://github.com</button>
+            <button type="button" class="chip" data-preset="aka.ms/vscode">aka.ms/vscode</button>
+            <button type="button" class="chip" data-preset="docker.io">docker.io</button>
+          </div>
+
+          <details class="advanced-options">
+            <summary>Request &amp; Tracing Options</summary>
+            <div class="options-grid">
+              <div class="field">
+                <label for="methodSelect">HTTP Method</label>
+                <select id="methodSelect">
+                  <option value="GET" selected>GET</option>
+                  <option value="HEAD">HEAD</option>
+                  <option value="OPTIONS">OPTIONS</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="uaSelect">User-Agent Preset</label>
+                <select id="uaSelect">
+                  <option value="browser" selected>Browser (Chrome)</option>
+                  <option value="curl">curl/8.7.1</option>
+                  <option value="docker">Docker Client</option>
+                  <option value="bot">RedirectLens Bot</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="maxHopsInput">Max Hops</label>
+                <input type="number" id="maxHopsInput" min="1" max="15" value="15">
+              </div>
+              <div class="field">
+                <label for="timeoutInput">Timeout (ms)</label>
+                <input type="number" id="timeoutInput" min="1000" max="30000" step="1000" value="10000">
+              </div>
+            </div>
+            <div class="toggles-row">
+              <label class="toggle-item">
+                <input type="checkbox" id="followHtmlCheck" checked>
+                <span>Detect HTML meta-refresh &amp; JS redirects</span>
+              </label>
+              <label class="toggle-item">
+                <input type="checkbox" id="includeDnsCheck" checked>
+                <span>Resolve DNS CNAME chain</span>
+              </label>
+              <label class="toggle-item">
+                <input type="checkbox" id="verifyTlsCheck" checked>
+                <span>Verify TLS certificates</span>
+              </label>
+              <label class="toggle-item">
+                <input type="checkbox" id="allowPrivateCheck">
+                <span>Allow private / localhost IPs (local only)</span>
+              </label>
+            </div>
+          </details>
+        </form>
+      </section>
+
+      <!-- Batch Panel -->
+      <section id="panel-batch" role="tabpanel" aria-labelledby="tab-batch" class="card input-card glass" hidden>
+        <form id="batchForm" novalidate>
+          <label for="batchInput" class="field-label">Paste one URL or domain per line (up to 10)</label>
+          <textarea
+            id="batchInput"
+            rows="5"
+            placeholder="registry.k8s.io&#10;k8s.io&#10;http://github.com&#10;aka.ms/vscode"
+            spellcheck="false"
+          ></textarea>
+          <div class="batch-actions">
+            <label class="toggle-item">
+              <input type="checkbox" id="batchDnsCheck">
+              <span>Include DNS CNAME lookup</span>
+            </label>
+            <button type="submit" id="batchBtn" class="btn btn-primary">
+              <span class="btn-label">Trace All URLs</span>
+              <span class="spinner" hidden></span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- OCI Registry Panel -->
+      <section id="panel-oci" role="tabpanel" aria-labelledby="tab-oci" class="card input-card glass" hidden>
+        <form id="ociForm" novalidate>
+          <label for="ociInput" class="field-label">
+            Inspect container registry <code>/v2/</code>, manifest, and blob storage redirects
+          </label>
+          <div class="input-row">
+            <div class="url-field-wrap">
+              <svg class="url-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                <path d="m3.3 7 8.7 5 8.7-5M12 22V12"></path>
+              </svg>
+              <input
+                type="text"
+                id="ociInput"
+                placeholder="registry.k8s.io/pause:3.9"
+                spellcheck="false"
+                required
+              >
+            </div>
+            <button type="submit" id="ociBtn" class="btn btn-primary">
+              <span class="btn-label">Probe Registry</span>
+              <span class="spinner" hidden></span>
+            </button>
+          </div>
+          <div class="presets-row">
+            <span class="presets-label">Examples</span>
+            <button type="button" class="chip" data-oci-preset="registry.k8s.io/pause:3.9">registry.k8s.io/pause:3.9</button>
+            <button type="button" class="chip" data-oci-preset="registry.k8s.io/coredns/coredns:v1.11.3">registry.k8s.io/coredns/coredns:v1.11.3</button>
+            <button type="button" class="chip" data-oci-preset="ghcr.io/homebrew/core/jq">ghcr.io/homebrew/core/jq</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Global Error Banner -->
+      <div id="errorBanner" class="banner banner-error" role="alert" hidden></div>
+
+      <!-- Results Area -->
+      <section id="singleResults" hidden aria-live="polite"></section>
+      <section id="batchResults" hidden aria-live="polite"></section>
+      <section id="ociResults" hidden aria-live="polite"></section>
+
+      <!-- Empty State Feature Cards (hidden once results show) -->
+      <section id="featuresGrid" class="features-grid" aria-label="Capabilities">
+        <div class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+          </div>
+          <h3>Full Redirect Chains</h3>
+          <p>Tracks 301/302/303/307/308, HTML meta-refresh, and JS redirects with per-hop latency and headers.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon feature-icon-cyan" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </div>
+          <h3>DNS CNAME &amp; Providers</h3>
+          <p>Resolves CNAME aliases, IPv4/IPv6 addresses, and automatically tags AWS S3, GCS, CloudFront, GitHub &amp; Cloudflare.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon feature-icon-violet" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+          </div>
+          <h3>OCI Registry Storage</h3>
+          <p>Probes container registries to expose where manifests and image blobs actually redirect on S3 or Artifact Registry.</p>
+        </div>
+      </section>
+
+      <!-- History -->
+      <section id="historySection" class="card history-card" hidden>
+        <div class="section-head">
+          <h2>Recent Traces</h2>
+          <button type="button" id="clearHistoryBtn" class="btn btn-ghost btn-sm">Clear</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>RedirectLens · Zero-dependency Node.js HTTP/HTTPS &amp; DNS redirect tracer.</p>
+      <p>Privacy notice: Submitted URLs are fetched server-side. Avoid entering URLs that contain private tokens, passwords, or internal secrets.</p>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
